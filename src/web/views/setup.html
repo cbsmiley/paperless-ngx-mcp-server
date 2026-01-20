@@ -1,0 +1,162 @@
+<h1>Setup</h1>
+
+<p class="intro">Configure your Paperless-NGX MCP server. For local use with Claude Desktop, only Step 1 is required.</p>
+
+<form id="setup-form" class="setup-form">
+  <section class="setup-section">
+    <h2>Step 1: Paperless-NGX Connection</h2>
+    <p>Connect to your Paperless-NGX instance. You'll need your server URL and an API token.</p>
+
+    <div class="form-group">
+      <label for="paperlessUrl">Paperless-NGX URL</label>
+      <input type="url" id="paperlessUrl" name="paperlessUrl" value="{{paperlessUrl}}" placeholder="https://paperless.example.com" required>
+      <small>The URL of your Paperless-NGX instance</small>
+    </div>
+
+    <div class="form-group">
+      <label for="paperlessToken">API Token</label>
+      <input type="password" id="paperlessToken" name="paperlessToken" placeholder="{{paperlessToken}}" autocomplete="off">
+      <small>Get your token from Paperless-NGX > Settings > API Tokens</small>
+    </div>
+
+    <button type="button" id="test-paperless" class="btn btn-secondary">Test Connection</button>
+    <span id="paperless-test-result" class="test-result"></span>
+  </section>
+
+  <section class="setup-section">
+    <h2>Step 2: OAuth Configuration (Optional)</h2>
+    <p>Required only for remote access via Claude.ai. Skip this step if using Claude Desktop locally.</p>
+
+    <div class="form-group">
+      <label for="googleClientId">Google Client ID</label>
+      <input type="text" id="googleClientId" name="googleClientId" value="{{googleClientId}}" placeholder="your-client-id.apps.googleusercontent.com">
+      <small>From Google Cloud Console > APIs & Services > Credentials</small>
+    </div>
+
+    <div class="form-group">
+      <label for="googleClientSecret">Google Client Secret</label>
+      <input type="password" id="googleClientSecret" name="googleClientSecret" placeholder="{{googleClientSecret}}" autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label for="allowedDomain">Allowed Domain (Optional)</label>
+      <input type="text" id="allowedDomain" name="allowedDomain" value="{{allowedDomain}}" placeholder="example.com">
+      <small>Restrict access to users from this Google Workspace domain</small>
+    </div>
+
+    <details class="setup-help">
+      <summary>How to create Google OAuth credentials</summary>
+      <ol>
+        <li>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console</a></li>
+        <li>Create a new project or select an existing one</li>
+        <li>Click "Create Credentials" > "OAuth client ID"</li>
+        <li>Select "Web application"</li>
+        <li>Add authorized redirect URI: <code>{{mcpServerUrl}}/callback</code></li>
+        <li>Copy the Client ID and Client Secret</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="setup-section">
+    <h2>Step 3: Server Settings</h2>
+
+    <div class="form-group">
+      <label for="mcpServerUrl">MCP Server URL</label>
+      <input type="url" id="mcpServerUrl" name="mcpServerUrl" value="{{mcpServerUrl}}" placeholder="https://mcp.example.com">
+      <small>Public URL where this server is accessible (for OAuth callbacks)</small>
+    </div>
+
+    <div class="form-group">
+      <label for="jwtSecret">JWT Secret</label>
+      <input type="password" id="jwtSecret" name="jwtSecret" placeholder="{{jwtSecret}}" autocomplete="off">
+      <small>Secret key for signing access tokens. Leave blank to auto-generate.</small>
+    </div>
+
+    <div class="form-group">
+      <label for="port">Port</label>
+      <input type="number" id="port" name="port" value="{{port}}" placeholder="8081">
+      <small>Port for the HTTP server</small>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Save Configuration</button>
+    <span id="save-result" class="test-result"></span>
+  </div>
+</form>
+
+<script>
+document.getElementById('test-paperless').addEventListener('click', async function() {
+  const url = document.getElementById('paperlessUrl').value;
+  const token = document.getElementById('paperlessToken').value;
+  const result = document.getElementById('paperless-test-result');
+
+  if (!url || !token) {
+    result.textContent = 'URL and token are required';
+    result.className = 'test-result error';
+    return;
+  }
+
+  result.textContent = 'Testing...';
+  result.className = 'test-result';
+
+  try {
+    const response = await fetch('/setup/test-paperless', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, token })
+    });
+    const data = await response.json();
+
+    if (data.success) {
+      result.textContent = `Connected! Version: ${data.version}`;
+      result.className = 'test-result success';
+    } else {
+      result.textContent = `Error: ${data.error}`;
+      result.className = 'test-result error';
+    }
+  } catch (error) {
+    result.textContent = `Error: ${error.message}`;
+    result.className = 'test-result error';
+  }
+});
+
+document.getElementById('setup-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const result = document.getElementById('save-result');
+
+  const formData = {
+    paperlessUrl: document.getElementById('paperlessUrl').value,
+    paperlessToken: document.getElementById('paperlessToken').value,
+    googleClientId: document.getElementById('googleClientId').value,
+    googleClientSecret: document.getElementById('googleClientSecret').value,
+    allowedDomain: document.getElementById('allowedDomain').value,
+    mcpServerUrl: document.getElementById('mcpServerUrl').value,
+    jwtSecret: document.getElementById('jwtSecret').value,
+    port: document.getElementById('port').value
+  };
+
+  result.textContent = 'Saving...';
+  result.className = 'test-result';
+
+  try {
+    const response = await fetch('/setup/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(formData)
+    });
+    const data = await response.json();
+
+    if (data.success) {
+      result.textContent = data.message;
+      result.className = 'test-result success';
+    } else {
+      result.textContent = `Error: ${data.error}`;
+      result.className = 'test-result error';
+    }
+  } catch (error) {
+    result.textContent = `Error: ${error.message}`;
+    result.className = 'test-result error';
+  }
+});
+</script>

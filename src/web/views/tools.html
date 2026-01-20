@@ -1,0 +1,35 @@
+<h1>Tool Reference</h1>
+
+<p class="intro">This server provides <strong>{{toolCount}} tools</strong> for managing Paperless-NGX documents, tags, correspondents, and more.</p>
+
+<div class="search-box">
+  <input type="search" id="tool-search" placeholder="Search tools..." autocomplete="off">
+</div>
+
+<div id="tool-list">
+{{toolList}}
+</div>
+
+<script>
+document.getElementById('tool-search').addEventListener('input', function(e) {
+  const query = e.target.value.toLowerCase();
+  const cards = document.querySelectorAll('.tool-card');
+
+  cards.forEach(card => {
+    const name = card.querySelector('h3').textContent.toLowerCase();
+    const desc = card.querySelector('.description').textContent.toLowerCase();
+    const matches = name.includes(query) || desc.includes(query);
+    card.style.display = matches ? '' : 'none';
+  });
+
+  // Show/hide category headers
+  const categories = document.querySelectorAll('#tool-list > h2');
+  categories.forEach(h2 => {
+    const grid = h2.nextElementSibling;
+    if (grid && grid.classList.contains('tool-grid')) {
+      const visibleCards = grid.querySelectorAll('.tool-card[style=""], .tool-card:not([style])');
+      h2.style.display = visibleCards.length > 0 ? '' : 'none';
+    }
+  });
+});
+</script>

@@ -1,0 +1,41 @@
+{
+  "name": "paperless-ngx-mcp",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MCP server for Paperless-NGX document management - supports both stdio (Claude Desktop) and HTTP/OAuth (Claude.ai) transports",
+  "main": "src/index.js",
+  "bin": {
+    "paperless-ngx-mcp": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "server": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "keywords": [
+    "mcp",
+    "paperless-ngx",
+    "paperless",
+    "document-management",
+    "claude",
+    "anthropic",
+    "model-context-protocol"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/paperless-ngx-mcp"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "jose": "^5.9.0",
+    "litemcp": "^0.7.0",
+    "uuid": "^10.0.0",
+    "zod": "^3.24.1"
+  }
+}

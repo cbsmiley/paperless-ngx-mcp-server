@@ -1,0 +1,28 @@
+<h1>Logs</h1>
+
+<p class="intro">View recent server activity and MCP requests.</p>
+
+<div class="log-controls">
+  <select id="log-level">
+    <option value="all">All Levels</option>
+    <option value="info">Info</option>
+    <option value="warn">Warning</option>
+    <option value="error">Error</option>
+  </select>
+  <button id="refresh-logs" class="btn btn-secondary">Refresh</button>
+  <button id="clear-logs" class="btn btn-secondary">Clear</button>
+</div>
+
+<div class="log-viewer">
+{{logs}}
+</div>
+
+<div class="log-help">
+  <h3>Log Location</h3>
+  <p>Server logs are output to the console. To view logs:</p>
+  <ul>
+    <li>If running manually: Check your terminal output</li>
+    <li>If running as a service: <code>journalctl -u paperless-ngx-mcp -f</code></li>
+    <li>Docker: <code>docker logs -f paperless-ngx-mcp</code></li>
+  </ul>
+</div>

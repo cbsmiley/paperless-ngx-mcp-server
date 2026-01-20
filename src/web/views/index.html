@@ -1,0 +1,88 @@
+<h1>Dashboard</h1>
+
+<div class="status-grid">
+  <div class="status-card">
+    <h2>Paperless-NGX</h2>
+    <div class="status-indicator {{paperlessStatusClass}}">
+      <span class="status-dot"></span>
+      <span class="status-text">{{paperlessStatusText}}</span>
+    </div>
+    <dl class="status-details">
+      <dt>URL</dt>
+      <dd>{{paperlessUrl}}</dd>
+      <dt>Version</dt>
+      <dd>{{paperlessVersion}}</dd>
+    </dl>
+  </div>
+
+  <div class="status-card">
+    <h2>OAuth</h2>
+    <div class="status-indicator {{oauthStatusClass}}">
+      <span class="status-dot"></span>
+      <span class="status-text">{{oauthStatusText}}</span>
+    </div>
+    <p class="status-description">
+      OAuth is required for remote mode (Claude.ai). For local use with Claude Desktop, OAuth is not needed.
+    </p>
+  </div>
+
+  <div class="status-card">
+    <h2>MCP Server</h2>
+    <div class="status-indicator status-ok">
+      <span class="status-dot"></span>
+      <span class="status-text">Running</span>
+    </div>
+    <dl class="status-details">
+      <dt>Tools</dt>
+      <dd>{{toolCount}} tools available</dd>
+      <dt>Endpoint</dt>
+      <dd><code>{{serverUrl}}/mcp</code></dd>
+    </dl>
+  </div>
+</div>
+
+<h2>Quick Start</h2>
+
+<div class="card-grid">
+  <div class="card">
+    <h3>Claude Desktop (Local)</h3>
+    <p>Add to your Claude Desktop configuration:</p>
+    <pre><code>{
+  "mcpServers": {
+    "paperless": {
+      "command": "npx",
+      "args": [
+        "paperless-ngx-mcp",
+        "{{paperlessUrl}}",
+        "YOUR_API_TOKEN"
+      ]
+    }
+  }
+}</code></pre>
+  </div>
+
+  <div class="card">
+    <h3>Claude.ai (Remote)</h3>
+    <p>Connect via remote MCP with OAuth:</p>
+    <ol>
+      <li>Configure OAuth in <a href="/setup">Setup</a></li>
+      <li>Add remote MCP server in Claude.ai settings</li>
+      <li>Use URL: <code>{{serverUrl}}</code></li>
+    </ol>
+  </div>
+</div>
+
+<h2>Available Tools</h2>
+<p>This server provides {{toolCount}} tools for managing Paperless-NGX. <a href="/tools">View all tools</a></p>
+
+<div class="tool-categories">
+  <span class="category-badge">Documents (14)</span>
+  <span class="category-badge">Tags (5)</span>
+  <span class="category-badge">Correspondents (5)</span>
+  <span class="category-badge">Document Types (5)</span>
+  <span class="category-badge">Storage Paths (5)</span>
+  <span class="category-badge">Custom Fields (5)</span>
+  <span class="category-badge">Saved Views (5)</span>
+  <span class="category-badge">Share Links (4)</span>
+  <span class="category-badge">System (2)</span>
+</div>
