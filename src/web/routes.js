@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import * as logger from '../lib/logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -288,6 +289,74 @@ router.get('/logs', (req, res) => {
  */
 router.get('/docs', (req, res) => {
   res.redirect('/tools');
+});
+
+/**
+ * GET /api/logs - Fetch logs with filtering
+ */
+router.get('/api/logs', (req, res) => {
+  const { level, prefix, since, limit } = req.query;
+
+  const logs = logger.getLogs({
+    level: level || undefined,
+    prefix: prefix || undefined,
+    since: since ? parseInt(since, 10) : undefined,
+    limit: limit ? parseInt(limit, 10) : undefined
+  });
+
+  res.json({
+    logs,
+    count: logs.length,
+    lastId: logger.getLastId()
+  });
+});
+
+/**
+ * DELETE /api/logs - Clear all logs
+ */
+router.delete('/api/logs', (req, res) => {
+  logger.clearLogs();
+  res.json({ success: true });
+});
+
+/**
+ * GET /api/logs/prefixes - Get available prefixes for filter dropdown
+ */
+router.get('/api/logs/prefixes', (req, res) => {
+  res.json({ prefixes: logger.getPrefixes() });
+});
+
+/**
+ * GET /api/logs/stream - SSE endpoint for real-time log updates
+ */
+router.get('/api/logs/stream', (req, res) => {
+  res.set({
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    'Connection': 'keep-alive',
+    'X-Accel-Buffering': 'no'
+  });
+
+  res.flushHeaders();
+
+  // Send initial connection event
+  res.write(`event: connected\ndata: ${JSON.stringify({ lastId: logger.getLastId() })}\n\n`);
+
+  // Subscribe to new logs
+  const unsubscribe = logger.subscribe((entry) => {
+    res.write(`event: log\ndata: ${JSON.stringify(entry)}\n\n`);
+  });
+
+  // Ping to keep connection alive
+  const pingInterval = setInterval(() => {
+    res.write(`:ping\n\n`);
+  }, 30000);
+
+  // Cleanup on close
+  req.on('close', () => {
+    clearInterval(pingInterval);
+    unsubscribe();
+  });
 });
 
 /**

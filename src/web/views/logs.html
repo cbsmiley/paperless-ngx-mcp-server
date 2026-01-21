@@ -9,20 +9,272 @@
     <option value="warn">Warning</option>
     <option value="error">Error</option>
   </select>
+  <select id="log-prefix">
+    <option value="all">All Sources</option>
+  </select>
   <button id="refresh-logs" class="btn btn-secondary">Refresh</button>
   <button id="clear-logs" class="btn btn-secondary">Clear</button>
+  <label class="auto-refresh-label">
+    <input type="checkbox" id="auto-refresh"> Auto-refresh
+  </label>
 </div>
 
-<div class="log-viewer">
-{{logs}}
+<div class="log-stats">
+  <span id="log-count">0</span> entries
+</div>
+
+<div class="log-viewer" id="log-viewer">
+  <p class="no-logs">Loading logs...</p>
 </div>
 
 <div class="log-help">
   <h3>Log Location</h3>
-  <p>Server logs are output to the console. To view logs:</p>
+  <p>Server logs are captured in-memory and displayed here. Logs are also output to the console:</p>
   <ul>
     <li>If running manually: Check your terminal output</li>
     <li>If running as a service: <code>journalctl -u paperless-ngx-mcp -f</code></li>
     <li>Docker: <code>docker logs -f paperless-ngx-mcp</code></li>
   </ul>
 </div>
+
+<script>
+(function() {
+  const logViewer = document.getElementById('log-viewer');
+  const logLevel = document.getElementById('log-level');
+  const logPrefix = document.getElementById('log-prefix');
+  const refreshBtn = document.getElementById('refresh-logs');
+  const clearBtn = document.getElementById('clear-logs');
+  const autoRefresh = document.getElementById('auto-refresh');
+  const logCount = document.getElementById('log-count');
+
+  let eventSource = null;
+  let lastId = 0;
+
+  // Escape HTML
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // Format timestamp
+  function formatTime(isoString) {
+    const date = new Date(isoString);
+    return date.toLocaleTimeString('en-US', { hour12: false });
+  }
+
+  // Create log entry HTML
+  function createLogEntry(log) {
+    const div = document.createElement('div');
+    div.className = `log-entry log-${log.level}`;
+    div.dataset.id = log.id;
+    div.dataset.level = log.level;
+    div.dataset.prefix = log.prefix;
+    div.innerHTML = `
+      <span class="log-time">${escapeHtml(formatTime(log.timestamp))}</span>
+      <span class="log-level">${escapeHtml(log.level.toUpperCase())}</span>
+      <span class="log-prefix">[${escapeHtml(log.prefix)}]</span>
+      <span class="log-message">${escapeHtml(log.message)}</span>
+    `;
+    return div;
+  }
+
+  // Fetch and display logs
+  async function fetchLogs() {
+    try {
+      const level = logLevel.value;
+      const prefix = logPrefix.value;
+      const params = new URLSearchParams();
+      if (level !== 'all') params.set('level', level);
+      if (prefix !== 'all') params.set('prefix', prefix);
+
+      const response = await fetch('/api/logs?' + params.toString());
+      const data = await response.json();
+
+      logViewer.innerHTML = '';
+      if (data.logs.length === 0) {
+        logViewer.innerHTML = '<p class="no-logs">No logs to display.</p>';
+      } else {
+        data.logs.forEach(log => {
+          logViewer.appendChild(createLogEntry(log));
+        });
+        // Scroll to bottom
+        logViewer.scrollTop = logViewer.scrollHeight;
+      }
+
+      logCount.textContent = data.count;
+      lastId = data.lastId;
+    } catch (error) {
+      console.error('Failed to fetch logs:', error);
+      logViewer.innerHTML = '<p class="no-logs">Failed to load logs.</p>';
+    }
+  }
+
+  // Fetch prefixes for dropdown
+  async function fetchPrefixes() {
+    try {
+      const response = await fetch('/api/logs/prefixes');
+      const data = await response.json();
+
+      // Keep current selection if possible
+      const currentValue = logPrefix.value;
+
+      // Clear existing options except "All Sources"
+      while (logPrefix.options.length > 1) {
+        logPrefix.remove(1);
+      }
+
+      // Add prefix options
+      data.prefixes.forEach(prefix => {
+        const option = document.createElement('option');
+        option.value = prefix;
+        option.textContent = prefix;
+        logPrefix.appendChild(option);
+      });
+
+      // Restore selection if still valid
+      if (currentValue && data.prefixes.includes(currentValue)) {
+        logPrefix.value = currentValue;
+      }
+    } catch (error) {
+      console.error('Failed to fetch prefixes:', error);
+    }
+  }
+
+  // Clear logs
+  async function clearLogs() {
+    if (!confirm('Are you sure you want to clear all logs?')) {
+      return;
+    }
+
+    try {
+      await fetch('/api/logs', { method: 'DELETE' });
+      logViewer.innerHTML = '<p class="no-logs">No logs to display.</p>';
+      logCount.textContent = '0';
+      lastId = 0;
+    } catch (error) {
+      console.error('Failed to clear logs:', error);
+    }
+  }
+
+  // Apply filters to visible logs (client-side filtering for SSE updates)
+  function applyFilters() {
+    const level = logLevel.value;
+    const prefix = logPrefix.value;
+
+    const entries = logViewer.querySelectorAll('.log-entry');
+    entries.forEach(entry => {
+      const entryLevel = entry.dataset.level;
+      const entryPrefix = entry.dataset.prefix;
+
+      const levelMatch = level === 'all' || entryLevel === level;
+      const prefixMatch = prefix === 'all' || entryPrefix === prefix;
+
+      entry.style.display = levelMatch && prefixMatch ? '' : 'none';
+    });
+  }
+
+  // Start SSE connection for auto-refresh
+  function startAutoRefresh() {
+    if (eventSource) {
+      return;
+    }
+
+    eventSource = new EventSource('/api/logs/stream');
+
+    eventSource.addEventListener('connected', (event) => {
+      const data = JSON.parse(event.data);
+      lastId = data.lastId;
+    });
+
+    eventSource.addEventListener('log', (event) => {
+      const log = JSON.parse(event.data);
+
+      // Remove "no logs" message if present
+      const noLogs = logViewer.querySelector('.no-logs');
+      if (noLogs) {
+        noLogs.remove();
+      }
+
+      // Add new entry
+      const entry = createLogEntry(log);
+      logViewer.appendChild(entry);
+
+      // Apply current filter
+      const level = logLevel.value;
+      const prefix = logPrefix.value;
+      if ((level !== 'all' && log.level !== level) ||
+          (prefix !== 'all' && log.prefix !== prefix)) {
+        entry.style.display = 'none';
+      }
+
+      // Update count
+      const currentCount = parseInt(logCount.textContent, 10) || 0;
+      logCount.textContent = currentCount + 1;
+
+      // Auto-scroll if near bottom
+      const isNearBottom = logViewer.scrollHeight - logViewer.scrollTop - logViewer.clientHeight < 100;
+      if (isNearBottom) {
+        logViewer.scrollTop = logViewer.scrollHeight;
+      }
+
+      // Update prefixes dropdown if new prefix
+      const existingOptions = Array.from(logPrefix.options).map(o => o.value);
+      if (!existingOptions.includes(log.prefix)) {
+        const option = document.createElement('option');
+        option.value = log.prefix;
+        option.textContent = log.prefix;
+        logPrefix.appendChild(option);
+      }
+    });
+
+    eventSource.addEventListener('error', () => {
+      console.warn('SSE connection error, reconnecting...');
+    });
+  }
+
+  // Stop SSE connection
+  function stopAutoRefresh() {
+    if (eventSource) {
+      eventSource.close();
+      eventSource = null;
+    }
+  }
+
+  // Event listeners
+  refreshBtn.addEventListener('click', () => {
+    fetchLogs();
+    fetchPrefixes();
+  });
+
+  clearBtn.addEventListener('click', clearLogs);
+
+  logLevel.addEventListener('change', () => {
+    if (autoRefresh.checked) {
+      applyFilters();
+    } else {
+      fetchLogs();
+    }
+  });
+
+  logPrefix.addEventListener('change', () => {
+    if (autoRefresh.checked) {
+      applyFilters();
+    } else {
+      fetchLogs();
+    }
+  });
+
+  autoRefresh.addEventListener('change', () => {
+    if (autoRefresh.checked) {
+      startAutoRefresh();
+    } else {
+      stopAutoRefresh();
+    }
+  });
+
+  // Initial load
+  fetchLogs();
+  fetchPrefixes();
+})();
+</script>
