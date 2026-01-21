@@ -457,6 +457,8 @@ pre code {
   display: flex;
   gap: 1rem;
   margin-bottom: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .log-controls select {
@@ -467,20 +469,86 @@ pre code {
   color: var(--color-text);
 }
 
+.auto-refresh-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.auto-refresh-label input {
+  cursor: pointer;
+}
+
+.log-stats {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.5rem;
+}
+
 .log-viewer {
   background: var(--color-code-bg);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: 1rem;
   min-height: 300px;
+  max-height: 600px;
   font-family: monospace;
   font-size: 0.875rem;
   overflow-x: auto;
+  overflow-y: auto;
 }
 
 .no-logs {
   color: var(--color-text-muted);
   font-style: italic;
+}
+
+.log-entry {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.log-entry:last-child {
+  border-bottom: none;
+}
+
+.log-time {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+  min-width: 75px;
+}
+
+.log-level {
+  flex-shrink: 0;
+  min-width: 50px;
+  font-weight: 600;
+}
+
+.log-info .log-level {
+  color: var(--color-primary);
+}
+
+.log-warn .log-level {
+  color: var(--color-warning);
+}
+
+.log-error .log-level {
+  color: var(--color-error);
+}
+
+.log-prefix {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.log-message {
+  flex: 1;
+  word-break: break-word;
+  white-space: pre-wrap;
 }
 
 .log-help {

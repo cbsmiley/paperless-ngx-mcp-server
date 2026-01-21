@@ -22,6 +22,10 @@ import { v4 as uuidv4 } from 'uuid';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
+// Install logger early to capture all console output
+import * as logger from './lib/logger.js';
+logger.install();
+
 // Auth modules
 import discoveryRouter from './auth/discovery.js';
 import registrationRouter from './auth/registration.js';
